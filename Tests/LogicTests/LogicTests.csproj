@@ -1,0 +1,13 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net8.0</TargetFramework>
+    <EnableDefaultCompileItems>true</EnableDefaultCompileItems>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="../../Assets/Scripts/SurvivalRun.cs" Link="SurvivalRun.cs" />
+    <Compile Include="../../Assets/Scripts/PlayerStats.cs" Link="PlayerStats.cs" />
+    <Compile Include="../../Assets/Scripts/Cards.cs" Link="Cards.cs" />
+    <Compile Include="../../Assets/Scripts/VersusMatch.cs" Link="VersusMatch.cs" />
+  </ItemGroup>
+</Project>
