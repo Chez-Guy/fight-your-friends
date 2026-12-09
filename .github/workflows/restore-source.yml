@@ -1,0 +1,20 @@
+name: Restore source files
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  restore:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Restore original project files
+        run: python3 .github/import/restore.py
+      - name: Commit restored files and remove importer
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          rm -rf .github/import .github/workflows/restore-source.yml
+          git add -A
+          git commit -m 'Restore v0.8 scene and image assets'
+          git push
