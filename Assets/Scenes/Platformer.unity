@@ -476,7 +476,7 @@ SpriteRenderer:
   m_GlobalIlluminationMeshLod: 0
   m_SortingLayerID: 0
   m_SortingLayer: 0
-  m_SortingOrder: 2
+  m_SortingOrder: 3
   m_MaskInteraction: 0
   m_Sprite: {fileID: -9201241512177023075, guid: ad94b266b826360dbba87dfbec477580, type: 3}
   m_Color: {r: 1, g: 1, b: 1, a: 1}
@@ -718,7 +718,9 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 5f953581c2c5467d8ef4a92db32c0990, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::SurvivalGame
-  roundDuration: 30
+  minPlayers: 2
+  winsToWinMatch: 5
+  hazardsEnabled: 0
   hazardSprite: {fileID: 21300000, guid: bbb114444cb04145948bc32c416f2d9a, type: 3}
 --- !u!114 &504735201
 MonoBehaviour:
@@ -1548,7 +1550,7 @@ RectTransform:
   m_GameObject: {fileID: 7000000001}
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
   m_LocalPosition: {x: 0, y: 0, z: 0}
-  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_LocalScale: {x: 0, y: 0, z: 0}
   m_ConstrainProportionsScale: 0
   m_Children:
   - {fileID: 7000000004}
@@ -1565,160 +1567,7 @@ RectTransform:
   m_AnchorMax: {x: 0, y: 0}
   m_AnchoredPosition: {x: 0, y: 0}
   m_SizeDelta: {x: 0, y: 0}
-  m_Pivot: {x: 0.5, y: 0.5}
---- !u!223 &7000000338
-Canvas:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 7000000001}
-  m_Enabled: 1
-  serializedVersion: 3
-  m_RenderMode: 0
-  m_Camera: {fileID: 0}
-  m_PlaneDistance: 100
-  m_PixelPerfect: 0
-  m_ReceivesEvents: 1
-  m_OverrideSorting: 0
-  m_OverridePixelPerfect: 0
-  m_SortingBucketNormalizedSize: 0
-  m_VertexColorAlwaysGammaSpace: 0
-  m_AdditionalShaderChannelsFlag: 25
-  m_UpdateRectTransformForStandalone: 0
-  m_SortingLayerID: 0
-  m_SortingOrder: 10
-  m_TargetDisplay: 0
---- !u!114 &7000000339
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 7000000001}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 0cd44c1031e13a943bb63640046fad76, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: UnityEngine.UI::UnityEngine.UI.CanvasScaler
-  m_UiScaleMode: 1
-  m_ReferencePixelsPerUnit: 100
-  m_ScaleFactor: 1
-  m_ReferenceResolution: {x: 1280, y: 720}
-  m_ScreenMatchMode: 0
-  m_MatchWidthOrHeight: 0.5
-  m_PhysicalUnit: 3
-  m_FallbackScreenDPI: 96
-  m_DefaultSpriteDPI: 96
-  m_DynamicPixelsPerUnit: 1
-  m_PresetInfoIsWorld: 0
---- !u!114 &7000000340
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 7000000001}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: dc42784cf147c0c48a680349fa168899, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: UnityEngine.UI::UnityEngine.UI.GraphicRaycaster
-  m_IgnoreReversedGraphics: 1
-  m_BlockingObjects: 0
-  m_BlockingMask:
-    serializedVersion: 2
-    m_Bits: 4294967295
---- !u!114 &7000000341
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 7000000001}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 9d3b7a40c1e84f6b8a52d1c0f7e3a916, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::MatchUI
-  canvas: {fileID: 7000000338}
-  lobbyPanel: {fileID: 7000000152}
-  lobbyRows:
-  - {fileID: 7000000171}
-  - {fileID: 7000000179}
-  - {fileID: 7000000187}
-  - {fileID: 7000000195}
-  lobbyStartText: {fileID: 7000000199}
-  lobbyHelpText: {fileID: 7000000203}
-  hudRoot: {fileID: 7000000077}
-  hudBoxes:
-  - root: {fileID: 7000000080}
-    label: {fileID: 7000000087}
-    fill: {fileID: 7000000093}
-    fillImage: {fileID: 7000000095}
-  - root: {fileID: 7000000096}
-    label: {fileID: 7000000103}
-    fill: {fileID: 7000000109}
-    fillImage: {fileID: 7000000111}
-  - root: {fileID: 7000000112}
-    label: {fileID: 7000000119}
-    fill: {fileID: 7000000125}
-    fillImage: {fileID: 7000000127}
-  - root: {fileID: 7000000128}
-    label: {fileID: 7000000135}
-    fill: {fileID: 7000000141}
-    fillImage: {fileID: 7000000143}
-  roundBanner: {fileID: 7000000144}
-  roundText: {fileID: 7000000151}
-  nameTagsRoot: {fileID: 7000000003}
-  nameTags:
-  - root: {fileID: 7000000006}
-    label: {fileID: 7000000014}
-    fill: {fileID: 7000000020}
-    fillImage: {fileID: 7000000022}
-  - root: {fileID: 7000000024}
-    label: {fileID: 7000000032}
-    fill: {fileID: 7000000038}
-    fillImage: {fileID: 7000000040}
-  - root: {fileID: 7000000042}
-    label: {fileID: 7000000050}
-    fill: {fileID: 7000000056}
-    fillImage: {fileID: 7000000058}
-  - root: {fileID: 7000000060}
-    label: {fileID: 7000000068}
-    fill: {fileID: 7000000074}
-    fillImage: {fileID: 7000000076}
-  countdownPanel: {fileID: 7000000204}
-  countdownTitle: {fileID: 7000000215}
-  countdownSubtitle: {fileID: 7000000219}
-  roundOverPanel: {fileID: 7000000220}
-  roundOverHeadline: {fileID: 7000000231}
-  roundOverScores: {fileID: 7000000235}
-  cardPickerPanel: {fileID: 7000000236}
-  cardPickerTitle: {fileID: 7000000253}
-  cardPickerSubtitle: {fileID: 7000000257}
-  cards:
-  - rect: {fileID: 7000000259}
-    border: {fileID: 7000000261}
-    title: {fileID: 7000000269}
-    lines: {fileID: 7000000277}
-    hint: {fileID: 7000000281}
-  - rect: {fileID: 7000000283}
-    border: {fileID: 7000000285}
-    title: {fileID: 7000000293}
-    lines: {fileID: 7000000301}
-    hint: {fileID: 7000000305}
-  ownedCardsText: {fileID: 7000000309}
-  matchOverPanel: {fileID: 7000000310}
-  matchOverHeadline: {fileID: 7000000321}
-  matchOverScores: {fileID: 7000000325}
-  rematchButton: {fileID: 7000000327}
-  rematchButtonImage: {fileID: 7000000329}
-  matchOverHint: {fileID: 7000000337}
-  cardBorder: {r: 0.36, g: 0.38, b: 0.46, a: 1}
-  cardBorderHover: {r: 1, g: 1, b: 1, a: 1}
-  buttonNormal: {r: 0.2, g: 0.45, b: 0.85, a: 1}
-  buttonHover: {r: 0.35, g: 0.6, b: 1, a: 1}
+  m_Pivot: {x: 0, y: 0}
 --- !u!1 &7000000003
 GameObject:
   m_ObjectHideFlags: 0
@@ -1949,7 +1798,7 @@ MonoBehaviour:
     m_HorizontalOverflow: 0
     m_VerticalOverflow: 0
     m_LineSpacing: 1
-  m_Text: "<color=#4D9EFF>Player1</color>"
+  m_Text: <color=#4D9EFF>Player1</color>
 --- !u!1 &7000000015
 GameObject:
   m_ObjectHideFlags: 0
@@ -2292,7 +2141,7 @@ MonoBehaviour:
     m_HorizontalOverflow: 0
     m_VerticalOverflow: 0
     m_LineSpacing: 1
-  m_Text: "<color=#FF6154>Player2</color>"
+  m_Text: <color=#FF6154>Player2</color>
 --- !u!1 &7000000033
 GameObject:
   m_ObjectHideFlags: 0
@@ -2635,7 +2484,7 @@ MonoBehaviour:
     m_HorizontalOverflow: 0
     m_VerticalOverflow: 0
     m_LineSpacing: 1
-  m_Text: "<color=#5CDB6B>Player3</color>"
+  m_Text: <color=#5CDB6B>Player3</color>
 --- !u!1 &7000000051
 GameObject:
   m_ObjectHideFlags: 0
@@ -2978,7 +2827,7 @@ MonoBehaviour:
     m_HorizontalOverflow: 0
     m_VerticalOverflow: 0
     m_LineSpacing: 1
-  m_Text: "<color=#FFCC38>Player4</color>"
+  m_Text: <color=#FFCC38>Player4</color>
 --- !u!1 &7000000069
 GameObject:
   m_ObjectHideFlags: 0
@@ -3351,7 +3200,7 @@ MonoBehaviour:
     m_HorizontalOverflow: 0
     m_VerticalOverflow: 0
     m_LineSpacing: 1
-  m_Text: "<color=#4D9EFF>Player1</color>   Wins: 2"
+  m_Text: '<color=#4D9EFF>Player1</color>   Wins: 2'
 --- !u!1 &7000000088
 GameObject:
   m_ObjectHideFlags: 0
@@ -3658,7 +3507,7 @@ MonoBehaviour:
     m_HorizontalOverflow: 0
     m_VerticalOverflow: 0
     m_LineSpacing: 1
-  m_Text: "<color=#FF6154>Player2</color>   Wins: 1"
+  m_Text: '<color=#FF6154>Player2</color>   Wins: 1'
 --- !u!1 &7000000104
 GameObject:
   m_ObjectHideFlags: 0
@@ -3965,7 +3814,7 @@ MonoBehaviour:
     m_HorizontalOverflow: 0
     m_VerticalOverflow: 0
     m_LineSpacing: 1
-  m_Text: "<color=#5CDB6B>Player3</color>   Wins: 0"
+  m_Text: '<color=#5CDB6B>Player3</color>   Wins: 0'
 --- !u!1 &7000000120
 GameObject:
   m_ObjectHideFlags: 0
@@ -4272,7 +4121,7 @@ MonoBehaviour:
     m_HorizontalOverflow: 0
     m_VerticalOverflow: 0
     m_LineSpacing: 1
-  m_Text: "<color=#FFCC38>Player4</color>   Wins: 0"
+  m_Text: '<color=#FFCC38>Player4</color>   Wins: 0'
 --- !u!1 &7000000136
 GameObject:
   m_ObjectHideFlags: 0
@@ -4578,7 +4427,7 @@ MonoBehaviour:
     m_HorizontalOverflow: 0
     m_VerticalOverflow: 0
     m_LineSpacing: 1
-  m_Text: "Round 3   -   first to 5 wins"
+  m_Text: Round 3   -   first to 5 wins
 --- !u!1 &7000000152
 GameObject:
   m_ObjectHideFlags: 0
@@ -4815,7 +4664,7 @@ MonoBehaviour:
     m_HorizontalOverflow: 0
     m_VerticalOverflow: 0
     m_LineSpacing: 1
-  m_Text: "FIGHT YOUR FRIENDS"
+  m_Text: Join Match
 --- !u!1 &7000000164
 GameObject:
   m_ObjectHideFlags: 0
@@ -4970,7 +4819,7 @@ MonoBehaviour:
     m_HorizontalOverflow: 0
     m_VerticalOverflow: 0
     m_LineSpacing: 1
-  m_Text: "<color=#4D9EFF>Player1</color>  -  Xbox Controller  (ready)"
+  m_Text: <color=#4D9EFF>Player1</color>  -  Xbox Controller  (ready)
 --- !u!1 &7000000172
 GameObject:
   m_ObjectHideFlags: 0
@@ -5125,7 +4974,7 @@ MonoBehaviour:
     m_HorizontalOverflow: 0
     m_VerticalOverflow: 0
     m_LineSpacing: 1
-  m_Text: "<color=#FF6154>Player2</color>  -  Keyboard + Mouse  (ready)"
+  m_Text: <color=#FF6154>Player2</color>  -  Keyboard + Mouse  (ready)
 --- !u!1 &7000000180
 GameObject:
   m_ObjectHideFlags: 0
@@ -5280,7 +5129,7 @@ MonoBehaviour:
     m_HorizontalOverflow: 0
     m_VerticalOverflow: 0
     m_LineSpacing: 1
-  m_Text: "<color=#9AA0A6>Player3  -  waiting...</color>"
+  m_Text: <color=#9AA0A6>Player3  -  waiting...</color>
 --- !u!1 &7000000188
 GameObject:
   m_ObjectHideFlags: 0
@@ -5435,7 +5284,7 @@ MonoBehaviour:
     m_HorizontalOverflow: 0
     m_VerticalOverflow: 0
     m_LineSpacing: 1
-  m_Text: "<color=#9AA0A6>Player4  -  waiting...</color>"
+  m_Text: <color=#9AA0A6>Player4  -  waiting...</color>
 --- !u!1 &7000000196
 GameObject:
   m_ObjectHideFlags: 0
@@ -5514,7 +5363,7 @@ MonoBehaviour:
     m_HorizontalOverflow: 0
     m_VerticalOverflow: 0
     m_LineSpacing: 1
-  m_Text: "Press <b>Enter</b> / <b>Start</b> to begin"
+  m_Text: Press <b>Enter</b> / <b>Start</b> to begin
 --- !u!1 &7000000200
 GameObject:
   m_ObjectHideFlags: 0
@@ -5593,7 +5442,9 @@ MonoBehaviour:
     m_HorizontalOverflow: 0
     m_VerticalOverflow: 0
     m_LineSpacing: 1
-  m_Text: "Join: <b>A</b> on a controller, or <b>Space</b> for keyboard + mouse\nLeave: <b>B</b> / <b>Backspace</b>   -   Up to 4 players"
+  m_Text: 'Join: <b>A</b> on a controller, or <b>Space</b> for keyboard + mouse
+
+    Leave: <b>B</b> / <b>Backspace</b>   -   Up to 4 players'
 --- !u!1 &7000000204
 GameObject:
   m_ObjectHideFlags: 0
@@ -5825,7 +5676,7 @@ MonoBehaviour:
     m_HorizontalOverflow: 0
     m_VerticalOverflow: 0
     m_LineSpacing: 1
-  m_Text: "ROUND 1"
+  m_Text: ROUND 1
 --- !u!1 &7000000216
 GameObject:
   m_ObjectHideFlags: 0
@@ -5904,7 +5755,7 @@ MonoBehaviour:
     m_HorizontalOverflow: 0
     m_VerticalOverflow: 0
     m_LineSpacing: 1
-  m_Text: "Get ready!"
+  m_Text: Get ready!
 --- !u!1 &7000000220
 GameObject:
   m_ObjectHideFlags: 0
@@ -6136,7 +5987,7 @@ MonoBehaviour:
     m_HorizontalOverflow: 0
     m_VerticalOverflow: 0
     m_LineSpacing: 1
-  m_Text: "<color=#4D9EFF>Player1</color> wins the round!"
+  m_Text: <color=#4D9EFF>Player1</color> wins the round!
 --- !u!1 &7000000232
 GameObject:
   m_ObjectHideFlags: 0
@@ -6215,7 +6066,7 @@ MonoBehaviour:
     m_HorizontalOverflow: 0
     m_VerticalOverflow: 0
     m_LineSpacing: 1
-  m_Text: "<color=#4D9EFF>Player1</color> 2     <color=#FF6154>Player2</color> 1"
+  m_Text: <color=#4D9EFF>Player1</color> 2     <color=#FF6154>Player2</color> 1
 --- !u!1 &7000000236
 GameObject:
   m_ObjectHideFlags: 0
@@ -6562,7 +6413,7 @@ MonoBehaviour:
     m_HorizontalOverflow: 0
     m_VerticalOverflow: 0
     m_LineSpacing: 1
-  m_Text: "<color=#4D9EFF>Player1</color>, choose a card"
+  m_Text: <color=#4D9EFF>Player1</color>, choose a card
 --- !u!1 &7000000254
 GameObject:
   m_ObjectHideFlags: 0
@@ -6641,7 +6492,7 @@ MonoBehaviour:
     m_HorizontalOverflow: 0
     m_VerticalOverflow: 0
     m_LineSpacing: 1
-  m_Text: "Pick 1 of 2"
+  m_Text: Pick 1 of 2
 --- !u!1 &7000000258
 GameObject:
   m_ObjectHideFlags: 0
@@ -6875,7 +6726,7 @@ MonoBehaviour:
     m_HorizontalOverflow: 0
     m_VerticalOverflow: 0
     m_LineSpacing: 1
-  m_Text: "BIG"
+  m_Text: BIG
 --- !u!1 &7000000270
 GameObject:
   m_ObjectHideFlags: 0
@@ -7029,7 +6880,11 @@ MonoBehaviour:
     m_HorizontalOverflow: 0
     m_VerticalOverflow: 0
     m_LineSpacing: 1.1
-  m_Text: "<color=#7DFF92>+50% health</color>\n<color=#7DFF92>+40% size</color>\n<color=#FF7C7C>-20% move speed</color>"
+  m_Text: '<color=#7DFF92>+50% health</color>
+
+    <color=#7DFF92>+40% size</color>
+
+    <color=#FF7C7C>-20% move speed</color>'
 --- !u!1 &7000000278
 GameObject:
   m_ObjectHideFlags: 0
@@ -7108,7 +6963,7 @@ MonoBehaviour:
     m_HorizontalOverflow: 0
     m_VerticalOverflow: 0
     m_LineSpacing: 1
-  m_Text: "[1]  or click"
+  m_Text: '[1]  or click'
 --- !u!1 &7000000282
 GameObject:
   m_ObjectHideFlags: 0
@@ -7342,7 +7197,7 @@ MonoBehaviour:
     m_HorizontalOverflow: 0
     m_VerticalOverflow: 0
     m_LineSpacing: 1
-  m_Text: "MOON BOOTS"
+  m_Text: MOON BOOTS
 --- !u!1 &7000000294
 GameObject:
   m_ObjectHideFlags: 0
@@ -7496,7 +7351,9 @@ MonoBehaviour:
     m_HorizontalOverflow: 0
     m_VerticalOverflow: 0
     m_LineSpacing: 1.1
-  m_Text: "<color=#7DFF92>+25% jump power</color>\n<color=#FF7C7C>-25% gravity</color>"
+  m_Text: '<color=#7DFF92>+25% jump power</color>
+
+    <color=#FF7C7C>-25% gravity</color>'
 --- !u!1 &7000000302
 GameObject:
   m_ObjectHideFlags: 0
@@ -7575,7 +7432,7 @@ MonoBehaviour:
     m_HorizontalOverflow: 0
     m_VerticalOverflow: 0
     m_LineSpacing: 1
-  m_Text: "[2]  or click"
+  m_Text: '[2]  or click'
 --- !u!1 &7000000306
 GameObject:
   m_ObjectHideFlags: 0
@@ -7654,7 +7511,7 @@ MonoBehaviour:
     m_HorizontalOverflow: 0
     m_VerticalOverflow: 0
     m_LineSpacing: 1
-  m_Text: "Your cards: TANK, RAPID FIRE"
+  m_Text: 'Your cards: TANK, RAPID FIRE'
 --- !u!1 &7000000310
 GameObject:
   m_ObjectHideFlags: 0
@@ -7888,7 +7745,7 @@ MonoBehaviour:
     m_HorizontalOverflow: 0
     m_VerticalOverflow: 0
     m_LineSpacing: 1
-  m_Text: "<color=#4D9EFF>Player1</color> wins the match!"
+  m_Text: <color=#4D9EFF>Player1</color> wins the match!
 --- !u!1 &7000000322
 GameObject:
   m_ObjectHideFlags: 0
@@ -7967,7 +7824,7 @@ MonoBehaviour:
     m_HorizontalOverflow: 0
     m_VerticalOverflow: 0
     m_LineSpacing: 1
-  m_Text: "<color=#4D9EFF>Player1</color> 5     <color=#FF6154>Player2</color> 3"
+  m_Text: <color=#4D9EFF>Player1</color> 5     <color=#FF6154>Player2</color> 3
 --- !u!1 &7000000326
 GameObject:
   m_ObjectHideFlags: 0
@@ -8122,7 +7979,7 @@ MonoBehaviour:
     m_HorizontalOverflow: 0
     m_VerticalOverflow: 0
     m_LineSpacing: 1
-  m_Text: "Rematch  [R / Start]"
+  m_Text: 'Rematch  [R / Start]'
 --- !u!1 &7000000334
 GameObject:
   m_ObjectHideFlags: 0
@@ -8201,7 +8058,161 @@ MonoBehaviour:
     m_HorizontalOverflow: 0
     m_VerticalOverflow: 0
     m_LineSpacing: 1
-  m_Text: "Back to lobby: [Backspace] / [B]"
+  m_Text: 'Back to lobby: [Backspace] / [B]'
+--- !u!223 &7000000338
+Canvas:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 7000000001}
+  m_Enabled: 1
+  serializedVersion: 3
+  m_RenderMode: 0
+  m_Camera: {fileID: 0}
+  m_PlaneDistance: 100
+  m_PixelPerfect: 0
+  m_ReceivesEvents: 1
+  m_OverrideSorting: 0
+  m_OverridePixelPerfect: 0
+  m_SortingBucketNormalizedSize: 0
+  m_VertexColorAlwaysGammaSpace: 0
+  m_UseReflectionProbes: 0
+  m_AdditionalShaderChannelsFlag: 25
+  m_UpdateRectTransformForStandalone: 0
+  m_SortingLayerID: 0
+  m_SortingOrder: 10
+  m_TargetDisplay: 0
+--- !u!114 &7000000339
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 7000000001}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 0cd44c1031e13a943bb63640046fad76, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: UnityEngine.UI::UnityEngine.UI.CanvasScaler
+  m_UiScaleMode: 1
+  m_ReferencePixelsPerUnit: 100
+  m_ScaleFactor: 1
+  m_ReferenceResolution: {x: 1280, y: 720}
+  m_ScreenMatchMode: 0
+  m_MatchWidthOrHeight: 0.5
+  m_PhysicalUnit: 3
+  m_FallbackScreenDPI: 96
+  m_DefaultSpriteDPI: 96
+  m_DynamicPixelsPerUnit: 1
+  m_PresetInfoIsWorld: 0
+--- !u!114 &7000000340
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 7000000001}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: dc42784cf147c0c48a680349fa168899, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: UnityEngine.UI::UnityEngine.UI.GraphicRaycaster
+  m_IgnoreReversedGraphics: 1
+  m_BlockingObjects: 0
+  m_BlockingMask:
+    serializedVersion: 2
+    m_Bits: 4294967295
+--- !u!114 &7000000341
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 7000000001}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 9d3b7a40c1e84f6b8a52d1c0f7e3a916, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::MatchUI
+  canvas: {fileID: 7000000338}
+  lobbyPanel: {fileID: 7000000152}
+  lobbyRows:
+  - {fileID: 7000000171}
+  - {fileID: 7000000179}
+  - {fileID: 7000000187}
+  - {fileID: 7000000195}
+  lobbyStartText: {fileID: 7000000199}
+  lobbyHelpText: {fileID: 7000000203}
+  hudRoot: {fileID: 7000000077}
+  hudBoxes:
+  - root: {fileID: 7000000080}
+    label: {fileID: 7000000087}
+    fill: {fileID: 7000000093}
+    fillImage: {fileID: 7000000095}
+  - root: {fileID: 7000000096}
+    label: {fileID: 7000000103}
+    fill: {fileID: 7000000109}
+    fillImage: {fileID: 7000000111}
+  - root: {fileID: 7000000112}
+    label: {fileID: 7000000119}
+    fill: {fileID: 7000000125}
+    fillImage: {fileID: 7000000127}
+  - root: {fileID: 7000000128}
+    label: {fileID: 7000000135}
+    fill: {fileID: 7000000141}
+    fillImage: {fileID: 7000000143}
+  roundBanner: {fileID: 7000000144}
+  roundText: {fileID: 7000000151}
+  nameTagsRoot: {fileID: 7000000003}
+  nameTags:
+  - root: {fileID: 7000000006}
+    label: {fileID: 7000000014}
+    fill: {fileID: 7000000020}
+    fillImage: {fileID: 7000000022}
+  - root: {fileID: 7000000024}
+    label: {fileID: 7000000032}
+    fill: {fileID: 7000000038}
+    fillImage: {fileID: 7000000040}
+  - root: {fileID: 7000000042}
+    label: {fileID: 7000000050}
+    fill: {fileID: 7000000056}
+    fillImage: {fileID: 7000000058}
+  - root: {fileID: 7000000060}
+    label: {fileID: 7000000068}
+    fill: {fileID: 7000000074}
+    fillImage: {fileID: 7000000076}
+  countdownPanel: {fileID: 7000000204}
+  countdownTitle: {fileID: 7000000215}
+  countdownSubtitle: {fileID: 7000000219}
+  roundOverPanel: {fileID: 7000000220}
+  roundOverHeadline: {fileID: 7000000231}
+  roundOverScores: {fileID: 7000000235}
+  cardPickerPanel: {fileID: 7000000236}
+  cardPickerTitle: {fileID: 7000000253}
+  cardPickerSubtitle: {fileID: 7000000257}
+  cards:
+  - rect: {fileID: 7000000259}
+    border: {fileID: 7000000261}
+    title: {fileID: 7000000269}
+    lines: {fileID: 7000000277}
+    hint: {fileID: 7000000281}
+  - rect: {fileID: 7000000283}
+    border: {fileID: 7000000285}
+    title: {fileID: 7000000293}
+    lines: {fileID: 7000000301}
+    hint: {fileID: 7000000305}
+  ownedCardsText: {fileID: 7000000309}
+  matchOverPanel: {fileID: 7000000310}
+  matchOverHeadline: {fileID: 7000000321}
+  matchOverScores: {fileID: 7000000325}
+  rematchButton: {fileID: 7000000327}
+  rematchButtonImage: {fileID: 7000000329}
+  matchOverHint: {fileID: 7000000337}
+  cardBorder: {r: 0.36, g: 0.38, b: 0.46, a: 1}
+  cardBorderHover: {r: 1, g: 1, b: 1, a: 1}
+  buttonNormal: {r: 0.2, g: 0.45, b: 0.85, a: 1}
+  buttonHover: {r: 0.35, g: 0.6, b: 1, a: 1}
 --- !u!1660057539 &9223372036854775807
 SceneRoots:
   m_ObjectHideFlags: 0
