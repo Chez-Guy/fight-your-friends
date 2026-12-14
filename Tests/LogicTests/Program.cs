@@ -60,5 +60,6 @@ internal static class Program
         Check(tank.Health == 15 && tank.MaxHealth == 15, "many tank upgrades stack health");
         Console.WriteLine("PASS: " + checks + " checks on the actual SurvivalRun C# class.");
         VersusChecks.Run();
+        MapChecks.Run();
     }
 }
