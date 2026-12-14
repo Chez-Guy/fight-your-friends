@@ -59,7 +59,8 @@ public sealed class CardBuilder
     public CardBuilder Damage(float d) => Add(s => s.BulletDamageMult += d, Percent(d, "bullet damage"), d >= 0f);
     public CardBuilder BulletSize(float d) => Add(s => s.BulletSizeMult += d, Percent(d, "bullet size"), d >= 0f);
     public CardBuilder Bullets(int n) => Add(s => s.ExtraBullets += n, "+" + n + (n == 1 ? " extra bullet per shot" : " extra bullets per shot"), true);
-    public CardBuilder Bounces(int n) => Add(s => s.Bounces += n, "+" + n + " wall bounces", true);
+    public CardBuilder Bounces(int n) => Add(s => s.Bounces += n, "+" + n + " surface bounces", true);
+    public CardBuilder Ammo(int n) => Add(s => s.AmmoBonus += n, (n >= 0 ? "+" : "-") + Math.Abs(n) + " ammo", n >= 0);
     public CardBuilder Pierce(int n) => Add(s => s.Pierce += n, "+" + n + " pierce (passes through a target)", true);
     public CardBuilder AirJumps(int n) => Add(s => s.AirJumps += n, "+" + n + " mid-air jump", true);
     public CardBuilder Homing(float degreesPerSecond) => Add(s => s.HomingDegreesPerSecond += degreesPerSecond, "Bullets curve toward enemies", true);
@@ -101,6 +102,8 @@ public static class CardLibrary
         new CardBuilder("VAMPIRE").Lifesteal(0.3f).Health(-0.1f).Build(),
         new CardBuilder("REGEN").Regen(2.5f).Build(),
         new CardBuilder("LAST STAND").LastStand().Build(),
+        new CardBuilder("AMMO CRATE").Ammo(8).Build(),
+        new CardBuilder("HOARDER").Ammo(12).FireRate(-0.2f).Speed(-0.1f).Build(),
     };
 
     /// <summary>Two different random cards.</summary>

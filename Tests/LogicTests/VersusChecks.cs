@@ -1,7 +1,7 @@
 using System;
 using System.Collections.Generic;
 
-/// <summary>Engine-independent checks for the v0.7 versus rules, cards and stat limits.</summary>
+/// <summary>Engine-independent checks for the versus rules, cards, ammo and stat limits (v0.7 rules, v0.9 ammo and out-of-ammo rounds).</summary>
 internal static class VersusChecks
 {
     private static int checks;
@@ -133,16 +133,16 @@ internal static class VersusChecks
               && Find("BIG").Lines[2].Text == "-20% move speed" && !Find("BIG").Lines[2].Good, "BIG description matches its effect");
 
         var sniper = new PlayerStats(); Find("SNIPER").Apply(sniper);
-        Near(sniper.BulletSpeed, 14f * 1.8f, "SNIPER bullet speed");
+        Near(sniper.BulletSpeed, PlayerStats.BaseBulletSpeed * 1.8f, "SNIPER bullet speed");
         Near(sniper.BulletDamage, 25f * 1.3f, "SNIPER damage");
-        Near(sniper.FireInterval, 0.35f / 0.7f, "SNIPER fire interval");
+        Near(sniper.FireInterval, PlayerStats.BaseFireInterval / 0.7f, "SNIPER fire interval");
 
         var shotgun = new PlayerStats(); Find("SHOTGUN").Apply(shotgun);
         Check(shotgun.BulletsPerShot == 3, "SHOTGUN fires 3");
-        Near(shotgun.BulletDamage, 15f, "SHOTGUN pellet damage");
+        Near(shotgun.BulletDamage, PlayerStats.BaseBulletDamage * 0.6f, "SHOTGUN pellet damage");
 
         var heavy = new PlayerStats(); Find("HEAVY SLUGS").Apply(heavy);
-        Near(heavy.BulletRadius, 0.11f * 1.6f, "HEAVY SLUGS size");
+        Near(heavy.BulletRadius, PlayerStats.BaseBulletRadius * 1.6f, "HEAVY SLUGS size");
         var moon = new PlayerStats(); Find("MOON BOOTS").Apply(moon);
         Near(moon.GravityFactor, 0.75f, "MOON BOOTS gravity");
         Check(Find("MOON BOOTS").Lines[1].Good, "lower gravity is shown as good");
@@ -159,11 +159,61 @@ internal static class VersusChecks
         var stack = new PlayerStats();
         for (int i = 0; i < 40; i++) { Find("TINY").Apply(stack); Find("GLASS CANNON").Apply(stack); Find("SNIPER").Apply(stack); Find("TANK").Apply(stack); Find("MICRO ROUNDS").Apply(stack); Find("SHOTGUN").Apply(stack); }
         Check(stack.SizeScale >= 0.5f && stack.MoveSpeedFactor >= 0.35f && stack.MaxHealth >= 20f, "player limits hold");
-        Check(stack.FireInterval >= 0.07f && stack.BulletSpeed <= 40f && stack.BulletSpeed >= 5f, "gun limits hold");
-        Check(stack.BulletRadius >= 0.05f && stack.BulletRadius <= 0.6f && stack.BulletDamage >= 2f, "bullet limits hold");
+        Check(stack.FireInterval >= 0.07f && stack.BulletSpeed <= PlayerStats.MaxBulletSpeed && stack.BulletSpeed >= PlayerStats.MinBulletSpeed, "gun limits hold");
+        Check(stack.BulletRadius >= PlayerStats.MinBulletRadius && stack.BulletRadius <= PlayerStats.MaxBulletRadius && stack.BulletDamage >= 2f, "bullet limits hold");
         var grow = new PlayerStats();
         for (int i = 0; i < 40; i++) { Find("BIG").Apply(grow); Find("HEAVY SLUGS").Apply(grow); Find("MOON BOOTS").Apply(grow); Find("SPRINGS").Apply(grow); }
-        Check(grow.SizeScale <= 2.2f && grow.BulletRadius <= 0.6f && grow.JumpFactor <= 2f && grow.GravityFactor >= 0.3f, "upper limits hold");
+        Check(grow.SizeScale <= 2.2f && grow.BulletRadius <= PlayerStats.MaxBulletRadius && grow.JumpFactor <= 2f && grow.GravityFactor >= 0.3f, "upper limits hold");
+
+        // ---- ammo (v0.9): a full magazine every round, cards can enlarge it
+        var fresh = new PlayerStats();
+        Check(fresh.MaxAmmo == GameTuning.StartingAmmo && GameTuning.StartingAmmo >= 5, "base magazine is the starting ammo");
+        var crate = new PlayerStats(); Find("AMMO CRATE").Apply(crate);
+        Check(crate.MaxAmmo == GameTuning.StartingAmmo + 8, "AMMO CRATE adds 8");
+        Check(Find("AMMO CRATE").Lines.Length == 1 && Find("AMMO CRATE").Lines[0].Text == "+8 ammo" && Find("AMMO CRATE").Lines[0].Good, "AMMO CRATE description matches its effect");
+        var hoarder = new PlayerStats(); Find("HOARDER").Apply(hoarder);
+        Check(hoarder.MaxAmmo == GameTuning.StartingAmmo + 12, "HOARDER adds 12");
+        Near(hoarder.FireInterval, PlayerStats.BaseFireInterval / 0.8f, "HOARDER fires slower");
+        Near(hoarder.MoveSpeedFactor, 0.9f, "HOARDER moves slower");
+        Check(Find("HOARDER").Lines.Length == 3 && Find("HOARDER").Lines[0].Text == "+12 ammo" && Find("HOARDER").Lines[0].Good
+              && !Find("HOARDER").Lines[1].Good && !Find("HOARDER").Lines[2].Good, "HOARDER shows its upsides and downsides");
+        var crates = new PlayerStats();
+        for (int i = 0; i < 100; i++) Find("AMMO CRATE").Apply(crates);
+        Check(crates.MaxAmmo == PlayerStats.MaxAmmoLimit, "magazine size is capped");
+        var negative = new PlayerStats { AmmoBonus = -1000 };
+        Check(negative.MaxAmmo == PlayerStats.MinAmmo, "magazine never drops below the minimum");
+        Check(new PlayerStats().BulletSpeed < 14f && new PlayerStats().BulletRadius < 0.11f, "v0.9 bullets are slower and smaller than v0.8 (14 / 0.11)");
+        Check(Find("RICOCHET").Lines[0].Text == "+2 surface bounces", "RICOCHET text says surface bounces");
+
+        // ---- out of ammo: everyone empty and no bullets left -> highest health wins, equal health is a draw
+        m = Fighting(2);
+        Check(!m.RoundEndedOutOfAmmo, "flag is off while fighting");
+        Check(m.ResolveOutOfAmmo(new[] { 0.4f, 0.9f }) && m.State == VersusMatch.Phase.RoundOver, "out of ammo ends the round");
+        Check(m.RoundWinner == 1 && m.Wins[1] == 1 && m.Wins[0] == 0 && m.RoundEndedOutOfAmmo, "healthier player wins on health");
+        Check(!m.ResolveOutOfAmmo(new[] { 1f, 0f }) && !m.Eliminate(0) && m.Wins[0] == 0, "a finished round cannot be resolved again");
+        PickAll(m);
+        Check(m.State == VersusMatch.Phase.Countdown && !m.RoundEndedOutOfAmmo && m.RoundWinner == -1, "next round forgets the out-of-ammo flag");
+        Check(!m.ResolveOutOfAmmo(new[] { 1f, 1f }), "cannot resolve during the countdown");
+
+        m = Fighting(2);
+        Check(m.ResolveOutOfAmmo(new[] { 0.5f, 0.5f }) && m.RoundWinner == -1 && m.Wins[0] == 0 && m.Wins[1] == 0 && m.RoundEndedOutOfAmmo, "equal health is a draw");
+        m = Fighting(3);
+        m.Eliminate(0);
+        Check(m.ResolveOutOfAmmo(new[] { 1f, 0.3f, 0.6f }) && m.RoundWinner == 2, "dead players never win on health");
+        m = Fighting(3);
+        Check(m.ResolveOutOfAmmo(new[] { 0.7f, 0.7f, 0.2f }) && m.RoundWinner == -1, "a tie at the top is a draw even with a third player behind");
+        m = Fighting(4);
+        m.Eliminate(3); m.Eliminate(1);
+        Check(m.ResolveOutOfAmmo(new[] { 0.2f, 1f, 0.9f, 1f }) && m.RoundWinner == 2, "four players: only the living compete");
+        m = Fighting(1);
+        Check(m.ResolveOutOfAmmo(new[] { 1f }) && m.RoundWinner == -1 && m.Wins[0] == 0, "solo practice: out of ammo is a draw");
+        m = Fighting(2, winsNeeded: 1);
+        Check(m.ResolveOutOfAmmo(new[] { 1f, 0.1f }) && m.MatchWinner == 0, "winning on health can win the match");
+        Check(m.Tick(VersusMatch.RoundOverDuration + 0.01f) && m.State == VersusMatch.Phase.MatchOver, "and then the match is over");
+        bool shortArray = false;
+        m = Fighting(3);
+        try { m.ResolveOutOfAmmo(new[] { 1f }); } catch (ArgumentException) { shortArray = true; }
+        Check(shortArray && m.State == VersusMatch.Phase.Fighting, "one health value per player is required");
 
         // each player's stats are independent
         m = Fighting(2);

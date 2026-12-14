@@ -9,5 +9,7 @@
     <Compile Include="../../Assets/Scripts/PlayerStats.cs" Link="PlayerStats.cs" />
     <Compile Include="../../Assets/Scripts/Cards.cs" Link="Cards.cs" />
     <Compile Include="../../Assets/Scripts/VersusMatch.cs" Link="VersusMatch.cs" />
+    <Compile Include="../../Assets/Scripts/GameTuning.cs" Link="GameTuning.cs" />
+    <Compile Include="../../Assets/Scripts/ArenaMap.cs" Link="ArenaMap.cs" />
   </ItemGroup>
 </Project>

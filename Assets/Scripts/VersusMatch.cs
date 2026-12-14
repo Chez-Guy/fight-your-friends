@@ -28,6 +28,8 @@ public sealed class VersusMatch
     public int AliveCount { get; private set; }
     /// <summary>Round winner's index, or -1 for a draw / round still running.</summary>
     public int RoundWinner { get; private set; }
+    /// <summary>True if the last round was ended by running out of ammo instead of by a knockout.</summary>
+    public bool RoundEndedOutOfAmmo { get; private set; }
     /// <summary>Match winner's index, or -1 while the match is still going.</summary>
     public int MatchWinner { get; private set; }
     public int CurrentPicker { get; private set; }
@@ -66,6 +68,7 @@ public sealed class VersusMatch
         for (int i = 0; i < PlayerCount; i++) alive[i] = true;
         AliveCount = PlayerCount;
         RoundWinner = -1;
+        RoundEndedOutOfAmmo = false;
         Offer = null;
         State = Phase.Countdown;
         timer = CountdownDuration;
@@ -102,21 +105,50 @@ public sealed class VersusMatch
         AliveCount--;
         // A solo practice run only ends when that player dies.
         int survivorsNeeded = PlayerCount > 1 ? 1 : 0;
-        if (AliveCount <= survivorsNeeded) EndRound();
+        if (AliveCount <= survivorsNeeded)
+        {
+            int winner = -1;
+            if (PlayerCount > 1 && AliveCount == 1)
+                for (int i = 0; i < PlayerCount; i++)
+                    if (alive[i]) winner = i;
+            EndRound(winner);
+        }
         return true;
     }
 
-    private void EndRound()
+    /// <summary>
+    /// Ends a round in which every living player has run out of ammo. The living player with the most
+    /// health wins; equal health (or a solo practice run) is a draw. <paramref name="health"/> holds one
+    /// value per player (any scale, e.g. current health divided by maximum); only living players count.
+    /// </summary>
+    public bool ResolveOutOfAmmo(IReadOnlyList<float> health)
+    {
+        if (State != Phase.Fighting) return false;
+        if (health == null || health.Count < PlayerCount) throw new ArgumentException("one health value per player is required", nameof(health));
+        int winner = -1;
+        float best = float.MinValue;
+        bool tie = false;
+        for (int i = 0; i < PlayerCount; i++)
+        {
+            if (!alive[i]) continue;
+            if (health[i] > best + 0.0001f) { best = health[i]; winner = i; tie = false; }
+            else if (Math.Abs(health[i] - best) <= 0.0001f) tie = true;
+        }
+        if (tie || PlayerCount < 2) winner = -1;
+        RoundEndedOutOfAmmo = true;
+        EndRound(winner);
+        return true;
+    }
+
+    private void EndRound(int winner)
     {
         State = Phase.RoundOver;
         timer = RoundOverDuration;
-        RoundWinner = -1;
-        if (PlayerCount > 1 && AliveCount == 1)
+        RoundWinner = winner;
+        if (winner >= 0)
         {
-            for (int i = 0; i < PlayerCount; i++)
-                if (alive[i]) RoundWinner = i;
-            Wins[RoundWinner]++;
-            if (Wins[RoundWinner] >= WinsToWinMatch) MatchWinner = RoundWinner;
+            Wins[winner]++;
+            if (Wins[winner] >= WinsToWinMatch) MatchWinner = winner;
         }
     }
 
