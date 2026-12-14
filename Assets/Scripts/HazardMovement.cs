@@ -12,7 +12,11 @@ public class HazardMovement : MonoBehaviour
     {
         if (SurvivalGame.Instance == null || !SurvivalGame.Instance.IsPlaying) return;
         body.MovePosition(body.position + Vector2.right * (speed * Time.fixedDeltaTime));
-        if ((speed > 0 && body.position.x > 4.6f) || (speed < 0 && body.position.x < -4.6f)) Destroy(gameObject);
+        ArenaView arena = ArenaView.Current;
+        ArenaMap map = arena != null ? arena.Map : null;
+        float left = map != null ? map.MinX - 0.3f : -4.6f;
+        float right = map != null ? map.MaxX + 0.3f : 4.6f;
+        if ((speed > 0 && body.position.x > right) || (speed < 0 && body.position.x < left)) Destroy(gameObject);
     }
     /// <summary>Called when a player's bullet hits this hazard.</summary>
     public void Shoot()

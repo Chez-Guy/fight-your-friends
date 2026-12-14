@@ -11,6 +11,9 @@ public class MatchUI : MonoBehaviour
 {
     public enum Mode { Lobby, Countdown, Fighting, RoundOver, PickingCards, MatchOver }
 
+    /// <summary>Size of the floating name tags relative to the scene's tag objects (players are smaller since v0.9).</summary>
+    private const float NameTagScale = 0.75f;
+
     [System.Serializable]
     public class HudBox
     {
@@ -170,6 +173,7 @@ public class MatchUI : MonoBehaviour
         SetActive(tag.root.gameObject, visible);
         if (!visible) return;
         float scale = canvas != null ? Mathf.Max(0.01f, canvas.scaleFactor) : 1f;
+        tag.root.localScale = Vector3.one * NameTagScale; // the players are smaller than before, so are their tags
         tag.root.anchoredPosition = screenPoint / scale;
         tag.label.text = label;
         SetBar(tag.fill, tag.fillImage, fraction, color);

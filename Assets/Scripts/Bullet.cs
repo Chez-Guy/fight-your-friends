@@ -3,21 +3,27 @@ using System.Collections.Generic;
 using UnityEngine;
 
 /// <summary>
-/// A projectile fired by a player. It damages the first enemy player it touches (or passes through
-/// several with Piercer), destroys hazards, and stops at (or, with Ricochet, bounces off) the ground,
-/// platforms and walls. It can also curve toward enemies.
+/// A projectile fired by a player: a glowing bolt with a fading tail that points where it is flying.
+/// It damages the first enemy player it touches (or passes through several with Piercer), destroys
+/// hazards, and stops at (or, with Ricochet, bounces off) the ground and platforms. It can also curve
+/// toward enemies. The maps have no side walls, so a bullet that misses simply flies out of the map.
 /// </summary>
 public class Bullet : MonoBehaviour
 {
-    private const float BaseLifetime = 1.5f;
-    private const float LifetimePerBounce = 1.5f;
-    // Slightly larger than the visible arena so bullets leave the screen before vanishing.
-    private const float MaxX = 5.3f, MinY = -1f, MaxY = 4.5f;
-    // Walls used by the Ricochet card.
-    private const float WallX = 3.8f, FloorY = 0f, CeilingY = 3.5f;
+    private const float BaseLifetime = 2f;
+    private const float LifetimePerBounce = 2f;
     // Keeps a bouncing bullet just off the surface it hit so it does not hit it again at once.
     private const float SkinWidth = 0.02f;
+    // Bolt art: 64x16 pixels at 16 pixels per unit, the bright head centred 52 pixels from the left.
+    // The head is exactly 1 unit wide, so scaling the bullet by its diameter makes the head match its hit circle.
+    private const int BoltWidth = 64, BoltHeight = 16, BoltHeadX = 52;
+    private const float BoltPixelsPerUnit = 16f;
     private static Sprite dotSprite;
+    private static Sprite boltSprite;
+    private static int activeCount;
+
+    /// <summary>How many bullets are currently flying (used to detect a round that has run out of ammo).</summary>
+    public static int ActiveCount => activeCount;
 
     private PlayerController owner;
     private Vector2 velocity;
@@ -28,6 +34,7 @@ public class Bullet : MonoBehaviour
     private float homingDegreesPerSecond;
     private float lifetime;
     private float age;
+    private Color tint = Color.white;
     private readonly List<Component> alreadyHit = new List<Component>();
 
     public static void Spawn(PlayerController owner, Vector2 position, Vector2 direction, PlayerStats stats)
@@ -35,13 +42,26 @@ public class Bullet : MonoBehaviour
         if (direction.sqrMagnitude < 0.0001f) return;
         direction.Normalize();
         float radius = stats.BulletRadius;
+        Color tint = owner != null ? Color.Lerp(Color.white, owner.PlayerColor, 0.75f) : new Color(1f, 0.92f, 0.3f, 1f);
+
         GameObject bullet = new GameObject("Bullet");
         bullet.transform.position = new Vector3(position.x, position.y, 0f);
+        bullet.transform.rotation = Quaternion.Euler(0f, 0f, Mathf.Atan2(direction.y, direction.x) * Mathf.Rad2Deg);
         bullet.transform.localScale = Vector3.one * (radius * 2f);
         SpriteRenderer art = bullet.AddComponent<SpriteRenderer>();
-        art.sprite = DotSprite();
-        art.color = owner != null ? Color.Lerp(Color.white, owner.PlayerColor, 0.75f) : new Color(1f, 0.92f, 0.3f, 1f);
+        art.sprite = BoltSprite();
+        art.color = tint;
         art.sortingOrder = 4;
+
+        // A white-hot core on top of the coloured glow.
+        GameObject core = new GameObject("Core");
+        core.transform.SetParent(bullet.transform, false);
+        core.transform.localScale = Vector3.one * 0.5f;
+        SpriteRenderer coreArt = core.AddComponent<SpriteRenderer>();
+        coreArt.sprite = DotSprite();
+        coreArt.color = Color.white;
+        coreArt.sortingOrder = 5;
+
         Bullet component = bullet.AddComponent<Bullet>();
         component.owner = owner;
         component.velocity = direction * stats.BulletSpeed;
@@ -51,6 +71,7 @@ public class Bullet : MonoBehaviour
         component.pierceLeft = stats.PierceCount;
         component.homingDegreesPerSecond = stats.HomingTurnRate;
         component.lifetime = BaseLifetime + LifetimePerBounce * stats.BounceCount;
+        component.tint = tint;
     }
 
     // Generated at runtime so bullets do not depend on any art assets.
@@ -71,6 +92,48 @@ public class Bullet : MonoBehaviour
         // 32 pixels per unit: the sprite is exactly 1 world unit wide before scaling.
         dotSprite = Sprite.Create(texture, new Rect(0, 0, size, size), new Vector2(0.5f, 0.5f), size);
         return dotSprite;
+    }
+
+    // A comet: a round head on the right and a tapering tail that fades out to the left.
+    private static Sprite BoltSprite()
+    {
+        if (boltSprite != null) return boltSprite;
+        Texture2D texture = new Texture2D(BoltWidth, BoltHeight, TextureFormat.RGBA32, false);
+        texture.filterMode = FilterMode.Bilinear;
+        texture.wrapMode = TextureWrapMode.Clamp;
+        float centerY = (BoltHeight - 1) / 2f;
+        float headRadius = BoltHeight / 2f;
+        for (int y = 0; y < BoltHeight; y++)
+            for (int x = 0; x < BoltWidth; x++)
+            {
+                float dx = x - BoltHeadX;
+                float dy = y - centerY;
+                // Head: a disc with a soft one-pixel edge.
+                float head = Mathf.Clamp01(headRadius - Mathf.Sqrt(dx * dx + dy * dy));
+                // Tail: brighter and wider near the head, thin and faint at the far end.
+                float tail = 0f;
+                if (x <= BoltHeadX)
+                {
+                    float along = x / (float)BoltHeadX;
+                    float halfWidth = headRadius * (0.12f + 0.88f * along);
+                    float across = Mathf.Clamp01(1f - Mathf.Abs(dy) / halfWidth);
+                    tail = Mathf.Pow(along, 1.6f) * across * 0.85f;
+                }
+                texture.SetPixel(x, y, new Color(1f, 1f, 1f, Mathf.Max(head, tail)));
+            }
+        texture.Apply();
+        boltSprite = Sprite.Create(texture, new Rect(0, 0, BoltWidth, BoltHeight),
+            new Vector2(BoltHeadX / (float)BoltWidth, 0.5f), BoltPixelsPerUnit);
+        return boltSprite;
+    }
+
+    private void OnEnable() { activeCount++; }
+    private void OnDisable() { activeCount = Mathf.Max(0, activeCount - 1); }
+
+    /// <summary>A short flash where a bullet hit something.</summary>
+    private void Spark(Vector2 point)
+    {
+        HitPop.Spawn(DotSprite(), new Vector3(point.x, point.y, 0f), Vector3.one * (radius * 3f), tint);
     }
 
     private void Update()
@@ -99,6 +162,7 @@ public class Bullet : MonoBehaviour
                     if (victim == owner || !victim.IsAlive || alreadyHit.Contains(victim)) continue;
                     alreadyHit.Add(victim);
                     victim.TakeDamage(damage, owner);
+                    Spark(hit.point);
                     if (ConsumePierce()) return;
                     continue;
                 }
@@ -121,21 +185,31 @@ public class Bullet : MonoBehaviour
                     bouncesLeft--;
                     velocity = Vector2.Reflect(velocity, hit.normal);
                     transform.position = hit.centroid + hit.normal * SkinWidth;
+                    Spark(hit.point);
                     bounced = true;
                     break;
                 }
+                Spark(hit.point);
                 Destroy(gameObject);
                 return;
             }
             if (!bounced) transform.position = start + velocity * dt;
         }
 
-        if (bouncesLeft > 0) BounceOffWalls();
+        // Point the bolt along its (possibly bounced or curved) flight direction.
+        if (velocity.sqrMagnitude > 0.0001f)
+            transform.rotation = Quaternion.Euler(0f, 0f, Mathf.Atan2(velocity.y, velocity.x) * Mathf.Rad2Deg);
 
         age += dt;
-        Vector3 position = transform.position;
-        if (age > lifetime || Mathf.Abs(position.x) > MaxX || position.y < MinY || position.y > MaxY)
-            Destroy(gameObject);
+        if (age > lifetime || LeftTheMap(transform.position)) Destroy(gameObject);
+    }
+
+    // There are no side walls: a bullet is only removed once it is well outside the map the camera shows.
+    private static bool LeftTheMap(Vector3 position)
+    {
+        ArenaView arena = ArenaView.Current;
+        if (arena != null && arena.Map != null) return arena.IsBulletGone(position);
+        return Mathf.Abs(position.x) > 20f || position.y < -12f || position.y > 20f;
     }
 
     /// <summary>Uses up one pierce, or destroys the bullet if none are left. Returns true if destroyed.</summary>
@@ -144,29 +218,6 @@ public class Bullet : MonoBehaviour
         if (pierceLeft > 0) { pierceLeft--; return false; }
         Destroy(gameObject);
         return true;
-    }
-
-    private void BounceOffWalls()
-    {
-        Vector3 p = transform.position;
-        bool bounced = false;
-        if ((p.x < -WallX && velocity.x < 0f) || (p.x > WallX && velocity.x > 0f))
-        {
-            velocity.x = -velocity.x;
-            p.x = Mathf.Clamp(p.x, -WallX, WallX);
-            bounced = true;
-        }
-        if ((p.y < FloorY && velocity.y < 0f) || (p.y > CeilingY && velocity.y > 0f))
-        {
-            velocity.y = -velocity.y;
-            p.y = Mathf.Clamp(p.y, FloorY, CeilingY);
-            bounced = true;
-        }
-        if (bounced)
-        {
-            bouncesLeft--;
-            transform.position = p;
-        }
     }
 
     // Heat Seeker: turn gently toward the nearest living enemy.
