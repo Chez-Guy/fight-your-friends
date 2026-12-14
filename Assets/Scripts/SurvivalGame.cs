@@ -8,6 +8,8 @@ using UnityEngine.SceneManagement;
 /// and a card pick (one of two) for every player, one by one, between rounds.
 /// The scene's original Player object is used as a template and cloned once per joined player.
 /// All on-screen UI lives in the scene's "UI" Canvas and is driven through <see cref="MatchUI"/>.
+/// Every round is played on a randomly chosen <see cref="ArenaMap"/> (built at runtime by <see cref="ArenaView"/>),
+/// and a round where everybody is out of ammo is settled on health.
 /// </summary>
 public class SurvivalGame : MonoBehaviour
 {
@@ -73,6 +75,11 @@ public class SurvivalGame : MonoBehaviour
     private int shownOfferKey = -1;
     private int hoveredCard = -1;
     private bool rematchHovered;
+    private ArenaView arena;
+    private ArenaMap currentMap;
+    private int mapRound = -1;
+    private readonly System.Random mapRandom = new System.Random();
+    private float noAmmoTimer;
 
     public IReadOnlyList<PlayerController> Players => players;
     public bool IsPlaying => match != null && match.State == VersusMatch.Phase.Fighting;
@@ -111,6 +118,11 @@ public class SurvivalGame : MonoBehaviour
         minPlayers = source.minPlayers;
         winsToWinMatch = source.winsToWinMatch;
         hazardsEnabled = source.hazardsEnabled;
+
+        // The scene's hand-placed platforms are replaced by generated maps; the lobby shows the first one.
+        arena = ArenaView.Create();
+        currentMap = ArenaLibrary.Lobby;
+        arena.Show(currentMap);
 
         ui = FindFirstObjectByType<MatchUI>(FindObjectsInactive.Include);
         if (ui == null)
@@ -153,6 +165,7 @@ public class SurvivalGame : MonoBehaviour
                 break;
             case VersusMatch.Phase.Fighting:
                 UpdateHazards();
+                UpdateOutOfAmmo();
                 break;
             case VersusMatch.Phase.PickingCards:
                 UpdatePicking();
@@ -176,6 +189,7 @@ public class SurvivalGame : MonoBehaviour
             case VersusMatch.Phase.Fighting:
                 Time.timeScale = 1f;
                 nextHazard = 2.5f;
+                noAmmoTimer = 0f;
                 break;
             case VersusMatch.Phase.RoundOver:
                 Time.timeScale = 0f;
@@ -205,6 +219,7 @@ public class SurvivalGame : MonoBehaviour
     private void StartMatch()
     {
         match = new VersusMatch(slots.Count, Mathf.Max(1, winsToWinMatch), new System.Random());
+        mapRound = -1; // the first round picks a fresh map
 
         for (int i = 0; i < slots.Count; i++)
         {
@@ -231,19 +246,24 @@ public class SurvivalGame : MonoBehaviour
         StartMatch();
     }
 
-    private static float SpawnX(int index, int count)
+    /// <summary>A new round (not the card pick that follows it) is played on a different random map.</summary>
+    private void EnsureMapForRound()
     {
-        float[] two = { -3.3f, 3.3f };
-        float[] three = { -3.3f, 3.3f, 0f };
-        float[] four = { -3.3f, 3.3f, -0.6f, 0.6f };
-        float[] set = count <= 2 ? two : (count == 3 ? three : four);
-        return set[Mathf.Clamp(index, 0, set.Length - 1)];
+        if (arena == null || match == null || mapRound == match.Round) return;
+        mapRound = match.Round;
+        currentMap = ArenaLibrary.Next(mapRandom, currentMap);
+        arena.Show(currentMap);
     }
 
     private void ResetPlayersForRound()
     {
+        EnsureMapForRound();
         for (int i = 0; i < players.Count; i++)
-            players[i].PrepareForRound(SpawnX(i, players.Count));
+        {
+            Vector2 feet = arena != null ? arena.SpawnFor(i, players.Count) : Vector2.zero;
+            bool faceRight = currentMap == null || feet.x <= currentMap.CenterX;
+            players[i].PrepareForRound(feet, faceRight);
+        }
 
         // Players pass through each other; only bullets hurt.
         for (int a = 0; a < players.Count; a++)
@@ -255,6 +275,7 @@ public class SurvivalGame : MonoBehaviour
 
         ClearTransient();
         nextHazard = 2.5f;
+        noAmmoTimer = 0f;
     }
 
     private static void ClearTransient()
@@ -358,6 +379,35 @@ public class SurvivalGame : MonoBehaviour
         else if (lobby) SceneManager.LoadScene(SceneManager.GetActiveScene().buildIndex);
     }
 
+    // ---------------------------------------------------------------- out of ammo
+
+    /// <summary>True while at least one living player can still shoot, or a bullet is still in the air.</summary>
+    private bool AnyoneCanStillHit()
+    {
+        if (Bullet.ActiveCount > 0) return true;
+        foreach (PlayerController p in players)
+            if (p != null && p.IsAlive && p.Ammo > 0) return true;
+        return false;
+    }
+
+    /// <summary>Seconds left until an out-of-ammo round is settled on health, or -1 when nothing is counting down.</summary>
+    private float OutOfAmmoCountdown => noAmmoTimer > 0f ? Mathf.Max(0f, GameTuning.OutOfAmmoSeconds - noAmmoTimer) : -1f;
+
+    private void UpdateOutOfAmmo()
+    {
+        if (AnyoneCanStillHit()) { noAmmoTimer = 0f; return; }
+
+        // Nobody can hurt anybody any more: give the last bullets a moment, then settle it on health.
+        noAmmoTimer = Mathf.Max(noAmmoTimer, 0.0001f) + Time.deltaTime;
+        if (noAmmoTimer < GameTuning.OutOfAmmoSeconds) return;
+
+        noAmmoTimer = 0f;
+        float[] health = new float[players.Count];
+        for (int i = 0; i < players.Count; i++)
+            health[i] = players[i] != null && players[i].IsAlive ? players[i].Health / players[i].MaxHealth : 0f;
+        match.ResolveOutOfAmmo(health);
+    }
+
     // ---------------------------------------------------------------- hazards (optional)
 
     private void UpdateHazards()
@@ -373,10 +423,15 @@ public class SurvivalGame : MonoBehaviour
     {
         if (hazardSprite == null) return;
         bool fromLeft = Random.value < 0.5f;
-        float[] lanes = { 0.55f, 1.65f, 2.9f };
+        ArenaMap map = currentMap;
+        float halfWidth = map != null ? map.Width * 0.5f : 4.7f;
+        float centerX = map != null ? map.CenterX : 0f;
+        float low = map != null ? map.MinY + 1f : 0.55f;
+        float high = map != null ? map.MaxY - 1f : 2.9f;
+        float[] lanes = { low, (low + high) * 0.5f, high };
         GameObject hazard = new GameObject("Hazard");
-        hazard.transform.position = new Vector3(fromLeft ? -4.3f : 4.3f, lanes[Random.Range(0, lanes.Length)], 0f);
-        hazard.transform.localScale = Vector3.one * 0.55f;
+        hazard.transform.position = new Vector3(centerX + (fromLeft ? -halfWidth : halfWidth), lanes[Random.Range(0, lanes.Length)], 0f);
+        hazard.transform.localScale = Vector3.one * 0.4f;
         SpriteRenderer art = hazard.AddComponent<SpriteRenderer>();
         art.sprite = hazardSprite;
         art.color = new Color(1f, 0.22f, 0.24f, 1f);
@@ -386,7 +441,7 @@ public class SurvivalGame : MonoBehaviour
         rb.gravityScale = 0f;
         CircleCollider2D trigger = hazard.AddComponent<CircleCollider2D>();
         trigger.isTrigger = true;
-        hazard.AddComponent<HazardMovement>().Initialize(fromLeft ? 2.8f : -2.8f);
+        hazard.AddComponent<HazardMovement>().Initialize(fromLeft ? 2.2f : -2.2f);
     }
 
     // ---------------------------------------------------------------- UI (the objects live in the scene)
@@ -418,12 +473,10 @@ public class SurvivalGame : MonoBehaviour
         switch (match.State)
         {
             case VersusMatch.Phase.Countdown:
-                ui.SetCountdown("ROUND " + match.Round, "Get ready!");
+                ui.SetCountdown("ROUND " + match.Round, currentMap != null ? currentMap.Name + "  -  get ready!" : "Get ready!");
                 break;
             case VersusMatch.Phase.RoundOver:
-                ui.SetRoundOver(
-                    match.RoundWinner >= 0 ? ColoredName(match.RoundWinner) + " wins the round!" : "Draw - nobody wins the round",
-                    ScoreLine());
+                ui.SetRoundOver(RoundOverHeadline(), ScoreLine());
                 break;
             case VersusMatch.Phase.PickingCards:
                 RefreshCardPicker();
@@ -436,6 +489,13 @@ public class SurvivalGame : MonoBehaviour
                 break;
         }
         if (match.State != VersusMatch.Phase.PickingCards) shownOfferKey = -1;
+    }
+
+    private string RoundOverHeadline()
+    {
+        if (match.RoundWinner >= 0)
+            return ColoredName(match.RoundWinner) + (match.RoundEndedOutOfAmmo ? " wins the round on health!" : " wins the round!");
+        return match.RoundEndedOutOfAmmo ? "Out of ammo - draw, nobody wins the round" : "Draw - nobody wins the round";
     }
 
     private static MatchUI.Mode ModeFor(VersusMatch.Phase phase)
@@ -473,10 +533,17 @@ public class SurvivalGame : MonoBehaviour
             PlayerController p = players[i];
             string state = p.IsAlive ? "" : "  (out)";
             float fraction = p.IsAlive ? p.Health / p.MaxHealth : 0f;
-            ui.SetHud(i, ColoredName(i) + "   Wins: " + match.Wins[i] + state, fraction, PlayerColors[i % PlayerColors.Length]);
+            ui.SetHud(i, ColoredName(i) + "   Wins: " + match.Wins[i] + "   Ammo: " + AmmoText(p.Ammo) + state,
+                fraction, PlayerColors[i % PlayerColors.Length]);
         }
-        ui.SetRoundText("Round " + match.Round + "   -   first to " + match.WinsToWinMatch + " wins");
+
+        string round = "Round " + match.Round + "   -   first to " + match.WinsToWinMatch + " wins";
+        if (match.State == VersusMatch.Phase.Fighting && OutOfAmmoCountdown >= 0f)
+            round = "Out of ammo!  Most health wins in " + Mathf.CeilToInt(OutOfAmmoCountdown);
+        ui.SetRoundText(round);
     }
+
+    private static string AmmoText(int ammo) => ammo > 0 ? ammo.ToString() : "<color=#FF5A5A>0</color>";
 
     private void RefreshNameTags()
     {
@@ -491,7 +558,8 @@ public class SurvivalGame : MonoBehaviour
                 screen = cam.WorldToScreenPoint(new Vector3(p.transform.position.x, p.TopWorldY + 0.08f, 0f));
                 visible = screen.z >= 0f;
             }
-            ui.SetNameTag(i, visible, new Vector2(screen.x, screen.y), ColoredName(i),
+            ui.SetNameTag(i, visible, new Vector2(screen.x, screen.y),
+                ColoredName(i) + (p != null ? "  " + AmmoText(p.Ammo) : ""),
                 p != null ? p.Health / p.MaxHealth : 0f, PlayerColors[i % PlayerColors.Length]);
         }
     }

@@ -4,6 +4,8 @@ using UnityEngine;
 /// Fires bullets from the end of this player's gun along its aim direction.
 /// Hold the Shoot action (left mouse button / J, or right trigger / right bumper) for automatic fire.
 /// Fire rate, bullet count and bullet properties come from the player's card stats.
+/// Ammo is finite: every trigger pull spends one round (however many bullets it fires) and a full
+/// magazine is restored at the start of each round. With no ammo left the gun does nothing.
 /// </summary>
 [RequireComponent(typeof(PlayerController))]
 public class GunShooter : MonoBehaviour
@@ -24,7 +26,7 @@ public class GunShooter : MonoBehaviour
         }
         cooldown -= Time.deltaTime;
         if (!player.ShootHeld) { armed = true; return; }
-        if (!armed || cooldown > 0f) return;
+        if (!armed || cooldown > 0f || player.Ammo <= 0) return;
         if (Fire()) cooldown = player.Stats.FireInterval;
     }
 
@@ -46,6 +48,9 @@ public class GunShooter : MonoBehaviour
             origin = (Vector2)gun.position + direction * halfLength;
         }
         else origin = (Vector2)arm.position + direction * 0.5f;
+
+        // The round is spent as soon as the trigger is pulled, even if the shot is then absorbed below.
+        if (!player.TrySpendAmmo()) return false;
 
         // The gun can poke into a platform when the player stands against it. Never fire from inside
         // (or from the far side of) scenery: if something solid is between the body and the muzzle,

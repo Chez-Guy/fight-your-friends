@@ -2,28 +2,23 @@ using UnityEngine;
 using UnityEngine.InputSystem;
 
 /// <summary>
-/// One local player: physics movement, jumping, aiming, health and card stats.
+/// One local player: physics movement, jumping, aiming, health, ammo and card stats.
+/// Size, run speed, jump and gravity come from <see cref="GameTuning"/> (the numbers stored on the scene's
+/// Player object are ignored). The maps have no side walls: a player who walks or falls out of the map is eliminated.
 /// SurvivalGame clones the scene's Player once per joined player and calls
 /// <see cref="Configure"/> to give each clone its own input devices.
 /// </summary>
 [RequireComponent(typeof(Rigidbody2D), typeof(CapsuleCollider2D))]
 public class PlayerController : MonoBehaviour
 {
-    [Header("Movement")]
-    [SerializeField] private float moveSpeed = 4.5f;
-    [SerializeField] private float jumpSpeed = 8.5f;
-
     [Header("Visuals and collision")]
     [SerializeField] private Transform arm;
     [SerializeField] private float bodyRadius = 0.4f;
     [SerializeField] private float armLength = 0.18f;
     [SerializeField] private LayerMask groundLayers = 1 << 6;
 
-    // Arena limits in world coordinates.
-    private const float Left = -3.72f;
-    private const float Right = 3.72f;
-    private const float Bottom = 0f;
-    private const float Top = 3.45f;
+    // The ground probe below the feet was tuned for the v0.8 player scale; it shrinks with the player.
+    private const float ProbeReferenceScale = 0.7f;
     private const float StickAimDeadzoneSqr = 0.16f;
     private const float HitFlashSeconds = 0.12f;
 
@@ -60,13 +55,16 @@ public class PlayerController : MonoBehaviour
     public PlayerStats Stats { get; private set; } = new PlayerStats();
     public float Health { get; private set; }
     public float MaxHealth => Stats.MaxHealth;
+    /// <summary>Rounds left in the magazine; refilled at the start of every round.</summary>
+    public int Ammo { get; private set; }
+    public int MaxAmmo => Stats.MaxAmmo;
     public bool IsAlive => Health > 0f;
     public Vector2 AimDirection { get; private set; } = Vector2.right;
     public bool UsesMouse => usesMouse;
 
     // Used by CharacterVisuals.
-    public float BaseSpeed => moveSpeed;
-    public float CurrentSpeed => moveSpeed * Stats.MoveSpeedFactor;
+    public float BaseSpeed => GameTuning.MoveSpeed;
+    public float CurrentSpeed => GameTuning.MoveSpeed * Stats.MoveSpeedFactor;
     public float HorizontalInput => moveInput;
     public bool GroundedForAnimation => capsule != null && IsGrounded();
 
@@ -132,10 +130,10 @@ public class PlayerController : MonoBehaviour
     }
 
     /// <summary>
-    /// Revives the player at full health at the given spawn x, applies its card stats
-    /// (size, gravity, health) and clears any leftover input.
+    /// Revives the player at full health and full ammo, standing with their feet at <paramref name="feetPosition"/>
+    /// (the top of a platform), applies their card stats (size, gravity, health) and clears any leftover input.
     /// </summary>
-    public void PrepareForRound(float spawnX)
+    public void PrepareForRound(Vector2 feetPosition, bool faceRight)
     {
         // Activating first guarantees Awake has cached the components below.
         gameObject.SetActive(true);
@@ -144,24 +142,33 @@ public class PlayerController : MonoBehaviour
         body.gravityScale = baseGravity * Stats.GravityFactor;
 
         Health = Stats.MaxHealth;
+        Ammo = Stats.MaxAmmo;
         lastStandReady = Stats.LastStand;
         airJumpsLeft = Stats.AirJumpCount;
         flashTimer = 0f;
         ClearBufferedMovement();
 
-        // Place the collider's bottom just above the ground, whatever the player's size is.
+        // Place the collider's bottom just above the platform, whatever the player's size is.
         float feetLocal = capsule.offset.y - capsule.size.y * 0.5f;
-        float y = -feetLocal * transform.localScale.y + 0.05f;
-        Vector2 position = new Vector2(spawnX, y);
+        float y = feetPosition.y - feetLocal * transform.localScale.y + 0.05f;
+        Vector2 position = new Vector2(feetPosition.x, y);
         transform.position = new Vector3(position.x, position.y, 0f);
         body.position = position;
         body.linearVelocity = Vector2.zero;
         body.angularVelocity = 0f;
 
-        AimDirection = spawnX <= 0f ? Vector2.right : Vector2.left;
+        AimDirection = faceRight ? Vector2.right : Vector2.left;
         ApplyAimToArm();
         ApplyBodyColor(false);
         Physics2D.SyncTransforms();
+    }
+
+    /// <summary>Spends one round of ammo. Returns false (and spends nothing) when the magazine is empty.</summary>
+    public bool TrySpendAmmo()
+    {
+        if (Ammo <= 0) return false;
+        Ammo--;
+        return true;
     }
 
     public void ClearBufferedMovement()
@@ -199,6 +206,14 @@ public class PlayerController : MonoBehaviour
         Health = Mathf.Min(MaxHealth, Health + amount);
     }
 
+    /// <summary>Eliminates the player at once, ignoring Last Stand (used when they fall out of the map).</summary>
+    public void FallOut()
+    {
+        if (!IsAlive) return;
+        if (SurvivalGame.Instance == null || !SurvivalGame.Instance.IsPlaying) return;
+        Die();
+    }
+
     private void Die()
     {
         Health = 0f;
@@ -214,8 +229,9 @@ public class PlayerController : MonoBehaviour
         body = GetComponent<Rigidbody2D>();
         capsule = GetComponent<CapsuleCollider2D>();
         viewCamera = Camera.main;
-        baseScale = transform.localScale;
-        baseGravity = body.gravityScale;
+        // The scene's Player is only a template; the tuned scale and gravity apply to every clone.
+        baseScale = Vector3.one * GameTuning.PlayerScale;
+        baseGravity = GameTuning.GravityScale;
 
         Transform bodyArt = transform.Find("Body");
         if (bodyArt != null) bodyRenderer = bodyArt.GetComponent<SpriteRenderer>();
@@ -298,55 +314,29 @@ public class PlayerController : MonoBehaviour
 
         if (jumpQueued)
         {
-            velocity.y = jumpSpeed * Stats.JumpFactor;
+            velocity.y = GameTuning.JumpSpeed * Stats.JumpFactor;
             jumpQueued = false;
         }
 
-        // Keep the player's collider inside the existing arena.
-        Bounds bounds = capsule.bounds;
-        Vector2 correction = Vector2.zero;
-
-        if (bounds.min.x < Left)
-            correction.x = Left - bounds.min.x;
-
-        if (bounds.max.x > Right)
-            correction.x = Right - bounds.max.x;
-
-        if (bounds.min.y < Bottom)
-            correction.y = Bottom - bounds.min.y;
-
-        if (bounds.max.y > Top)
-            correction.y = Top - bounds.max.y;
-
-        if (correction.x != 0f &&
-            Mathf.Sign(velocity.x) != Mathf.Sign(correction.x))
-        {
-            velocity.x = 0f;
-        }
-
-        if (correction.y != 0f &&
-            Mathf.Sign(velocity.y) != Mathf.Sign(correction.y))
-        {
-            velocity.y = 0f;
-        }
-
-        if (correction != Vector2.zero)
-            body.position += correction;
-
         body.linearVelocity = velocity;
+
+        // No invisible walls: leave the map (sideways or downwards) and you are out.
+        ArenaView arena = ArenaView.Current;
+        if (arena != null && arena.IsFallenOut(body.position)) FallOut();
     }
 
     private bool IsGrounded()
     {
         Bounds bounds = capsule.bounds;
+        float probe = Mathf.Clamp(transform.localScale.y / ProbeReferenceScale, 0.3f, 3f);
         Vector2 origin = new Vector2(
             bounds.center.x,
-            bounds.min.y + 0.08f
+            bounds.min.y + 0.08f * probe
         );
 
         Vector2 size = new Vector2(
             bounds.size.x * 0.8f,
-            0.08f
+            0.08f * probe
         );
 
         return Physics2D.BoxCast(
@@ -354,7 +344,7 @@ public class PlayerController : MonoBehaviour
             size,
             0f,
             Vector2.down,
-            0.12f,
+            0.12f * probe,
             groundLayers
         ).collider != null;
     }
